@@ -3,12 +3,13 @@
 **Autor:** Fabio Patão
 **Código e dados:** <https://github.com/FabionpRJ/redes-2026-2-trabalho>
 
-> **Rascunho.** Partes 2 e 3 completas. As Partes 4 e 5 ainda não começaram.
+> **Rascunho.** Partes 2, 3 e 4 completas. A Parte 5 ainda não foi feita.
 
 ## Como reproduzir
 
 ```bash
 sudo ./run_p2.sh 2>&1 | tee run_p2.log    # Parte 2: 6 rodadas, ~25 min
+sudo ./run_p4.sh 2>&1 | tee run_p4.log    # Parte 4: 5 rodadas, ~15 min
 ./plot_all.sh                              # gráficos e tabelas, sem Mininet
 ```
 
@@ -239,3 +240,147 @@ Se o desvio relativo u encolhe por um fator β a cada ciclo, então
 U' ≈ (βu)² = β² u² ≈ β² U. **U encolhe por β², e não por β.** Isso acontece porque U é
 uma divergência, que localmente se comporta como o *quadrado* de uma distância. No Reno
 (β = 1/2), U cai para 1/4 a cada ciclo. No CUBIC (β = 0,7), cai para 0,49.
+
+---
+
+## Parte 4 — Medindo a decomposição pitagórica
+
+Configuração: n = 2 fluxos Reno, RTT de propagação de 40 ms para os dois, C = 10 Mb/s,
+B = 100 pacotes (drop-tail, só no gargalo), fluxo 2 entrando em t = 15 s, 150 s por rodada
+e 5 repetições (`run_p4.sh`). Todas passaram no `ci/check_run.py`, e nenhuma foi descartada.
+Usamos x_r = cwnd_r e μ = (1, 1).
+
+**Capacidade.** BDP = 10 Mb/s × 40 ms / (1514 B · 8) ≈ 33 pacotes, então
+c = BDP + B ≈ **133**. A soma das cwnd logo antes de cada evento de perda foi
+**127,2 ± 0,8** (IC 95%, 5 repetições), 4% abaixo de c. Parte da diferença vem do
+próprio gargalo. A fila **nunca esvaziou** (mínimo de 25 a 29 pacotes em cada rodada),
+mas o pfifo enviou só ~8,7 Mb/s, e a vazão TCP somada foi 8,2–8,4 Mb/s, contra
+9,56 Mb/s possíveis. A VM (2 núcleos, ~45% de tempo de sistema) não consegue drenar o
+HTB a 10 Mb/s. Na Parte 2, a 1,5 Mb/s, a vazão bateu com C. Com C efetivo ≈ 8,7 Mb/s,
+BDP_ef ≈ 29 e c_ef ≈ 129, a 1,5% da soma medida. **U não depende de c** (é invariante
+por escala), então 4.3 e 4.4 não são afetadas. Só I e D mudam, e pouco.
+
+### 4.1 Janelas de congestionamento
+
+![cwnd](../figuras/p4-cwnd-reno-n2-B100.png)
+
+As 5 repetições estão em `figuras/p4-cwnd-rep{1..5}.png`. O fluxo 1 sai do slow start com
+uma rajada (cwnd ≈ 260) e fica sozinho, em dente de serra entre ~60 e ~120 (≈ c_ef), até
+t = 15 s. O fluxo 2 entra com cwnd 10 e, como a fila já está cheia, sai do slow start
+quase de imediato. A partir daí os dois dentes de serra se aproximam: em ~30 s as janelas
+ficam na mesma faixa (30–90 pacotes). A soma no pico fica em ~127.
+
+As perdas aparecem como quedas pela metade, ~30 por fluxo por rodada. Elas são **na maior
+parte dessincronizadas**: só 41% dos eventos atingem os dois fluxos (4.3). No gráfico
+alternam trechos em que os dois caem juntos (por exemplo, 48–56 s e 108–118 s na rep1) e
+trechos em que caem alternadamente.
+
+### 4.2 U, I e D ao longo do tempo
+
+![decomposição](../figuras/p4-decomp-reno-n2-B100.png)
+
+**Identidade D = U + I:** confere com max |D − (U + I)| = **2,0–2,2 × 10⁻¹⁵** nas 5
+repetições, ou seja, erro de arredondamento de ponto flutuante (`p4_analise.py`). As
+fórmulas vetorizadas do script coincidem exatamente com as do `ig_metrics.py`.
+
+* **U** começa em ~1 (fluxo 2 com cwnd 10 contra ~120 do fluxo 1) e cai em degraus. Entre
+  perdas ele diminui continuamente (o aumento aditivo soma o mesmo valor às duas janelas).
+  Nas perdas com m = 2, U praticamente não muda. Nas perdas com m = 1, ele **salta para
+  cima** (até ~0,1–0,3). Por isso U não converge para o piso e fica entre 10⁻³ e 10⁻¹,
+  com mergulhos até o piso de ruído (2w̄)⁻² ≈ 10⁻⁴ nos trechos de perdas sincronizadas.
+  U = 0 exatamente em ~3% das amostras (cwnd inteiras iguais), e esses pontos ficam fora
+  da escala log.
+* **I** é zero logo antes de cada perda (o enlace está "cheio", Σcwnd ≈ c) e salta na
+  perda para ~0,4. Esse é o valor de n(β − ln β − 1) = 2(0,5 + 0,693 − 1) = 0,386 da
+  previsão (iv) quando os dois fluxos cortam. Saltos menores (~0,1–0,2) são eventos m = 1,
+  em que a soma cai menos. Depois do salto, I decai à medida que as janelas crescem.
+* **D** = U + I acompanha I, mais a parcela de U.
+
+### 4.3 Uma perda muda U?
+
+`detect_backoffs` (em `ig_metrics.py`) detecta uma redução quando o `ssthresh` muda **ou**
+a cwnd cai. Quedas a menos de 1,5 srtt contam como a mesma redução, porque o PRR faz a
+cwnd descer ao longo de ~1 RTT. A queda da cwnd é necessária porque reduções seguidas
+podem gerar o **mesmo** ssthresh, e aí a mudança não aparece. Na Parte 2, só o ssthresh
+detectaria 12 das 113 reduções. A validação no olho está em `figuras/p4-backoffs-rep*.png`
+e `figuras/p4-eventos-rep1.png`. Houve **0 timeouts** nas 5 repetições.
+
+Reduções dos dois fluxos a menos de Δ = 0,2 s (≈ 1 RTT com fila cheia) formam um **evento**,
+e m é o número de fluxos atingidos. U_antes é medido 20 ms antes da primeira redução. U_depois
+é medido de dois jeitos:
+(a) cwnd 0,25 s depois da última redução (fim do PRR);
+(b) ssthresh novo como janela dos fluxos que cortaram (não depende do fim do PRR).
+Script: `p4_ciclos.py`. Saída completa: `resultados_p4.txt`.
+
+| rep | eventos | fração m = 2 | Σcwnd antes (pkts) | \|ΔU\|/U mediana, m = 2 (a / b) | \|ΔU\|/U mediana, m = 1 (a / b) |
+|---|---|---|---|---|---|
+| 1 | 41 | 41% | 126,6 | 13,6% / 7,4% | 353% / 319% |
+| 2 | 42 | 43% | 127,7 | 9,7% / 7,2% | 575% / 561% |
+| 3 | 43 | 40% | 127,0 | 14,1% / 2,9% | 443% / 423% |
+| 4 | 41 | 41% | 127,9 | 5,9% / 4,0% | 782% / 706% |
+| 5 | 42 | 40% | 126,7 | 11,2% / 3,5% | 924% / 888% |
+| **todas** | 209 | **0,41 ± 0,02** | **127,2 ± 0,8** | **9,3% / 5,4%** (82 eventos) | **453% / 424%** (118 eventos) |
+
+* **Com m = 2, a previsão (i) vale.** U muda tipicamente 5% (método b) ou 9% (método a). Não
+  é exatamente zero por três motivos:
+  - as duas reduções não são instantâneas nem simultâneas (até 0,2 s de diferença, com o
+    aumento aditivo continuando no meio);
+  - a cwnd é inteira (piso de 1 pacote em ~60);
+  - no método (a), os dois fluxos terminam o PRR em instantes diferentes.
+  O método (b), que elimina o terceiro motivo, dá a menor variação.
+* **Com m = 1, a previsão falha, e isso é esperado:** só um fluxo é multiplicado por β, então
+  as proporções mudam. A variação mediana é de ~4–5 vezes o próprio U. A direção depende de
+  quem cortou:
+  - em 40 dos 123 eventos m = 1, cortou o fluxo **menor**, e U subiu em mediana **14×**;
+  - nos outros 83, cortou o **maior**. Partindo de janelas quase iguais, isso inverte a
+    ordem, e U mudou pouco (mediana 1,06×).
+  Como 59% dos eventos são m = 1, as perdas dessincronizadas dominam a dinâmica de U.
+* **Sensibilidade:** com Δ ∈ {0,2; 0,4} s e "depois" ∈ {0,15; 0,25; 0,4} s, a fração de m = 2
+  fica em 0,41–0,43 e a variação com m = 2 pelo método (b) fica em 4,8–5,4%. Com Δ = 0,1 s,
+  menor que o RTT (~145 ms), as reduções de um mesmo transbordamento se separam, e a fração
+  de m = 2 cai para 0,27. Por isso Δ ≈ 1 RTT. O método (a) depende do "depois" (de 7% a 35%
+  com m = 2), e o (b) não (3,8–5,4%). É um argumento a favor do (b).
+
+### 4.4 Razão U_{k+1}/U_k por ciclo
+
+U é amostrado logo antes de cada evento, e a razão é U_antes[k+1] / U_antes[k]. A previsão
+β² = 0,25 vem do raciocínio a seguir. Numa perda **sincronizada**, x ↦ βx, então U não muda,
+e a diferença entre as janelas fica multiplicada por β. Depois o aumento aditivo soma o
+mesmo valor às duas, então a diferença não muda até a soma voltar a c. O desvio relativo
+cai por β, e U ≈ u² cai por β² (Exercício 3.2). A previsão vale, portanto, para ciclos que
+**começam numa perda com m = 2**.
+
+Comparamos duas regras de seleção. As duas exigem que os dois fluxos tenham saído do slow
+start e que U_antes esteja acima de 10 × (2w̄)⁻² ≈ 6 × 10⁻⁴ nas duas pontas do ciclo:
+* **"todos os ciclos":** eventos consecutivos até U cair no piso, qualquer que seja m;
+* **"ciclos sincronizados":** só ciclos que começam num evento com m = 2.
+
+| rep | ciclos "todos" | média geom. | ciclos sincronizados | razões (sincronizados) | média geom. |
+|---|---|---|---|---|---|
+| 1 | 7 | 0,922 | 11 | 0,22–0,36 | **0,257** |
+| 2 | 11 | 0,998 | 14 | 0,19–0,31 | **0,242** |
+| 3 | 0 | — | 8 | 0,22–0,29 | **0,251** |
+| 4 | 24 | 0,850 | 14 | 0,21–0,32 | **0,255** |
+| 5 | 1 | 0,023 | 8 | 0,22–0,39 | **0,259** |
+
+**Razão média por ciclo (ciclos sincronizados): 0,253 ± 0,009** (IC 95%, t = 2,776 com 4
+graus de liberdade, 5 repetições). O IC contém **β² = 0,25**. São 55 ciclos limpos no total,
+de 8 a 14 por repetição. Juntando todos, a média geométrica é 0,252 e a mediana 0,245.
+O resultado é robusto:
+* entre 0,252 e 0,253 para todo Δ e "depois" testados;
+* 0,265 ± 0,028 recuando o "antes" para 0,1 s;
+* 0,244 ± 0,014 com o piso exato (2w̄)⁻² em vez de 10×.
+
+Com a regra "todos os ciclos", o resultado é 0,70 ± 0,72 (4 repetições, porque a rep3 não
+tem nenhum ciclo antes de U ficar abaixo do piso). O IC formalmente contém 0,25, mas é
+inútil. Os ciclos que começam num evento m = 1 têm razões de 0,01 a 85: cortar só o fluxo
+menor multiplica U, cortar só o maior pode zerá-lo. O número de ciclos também varia
+muito (0 a 24), porque depende de quando um evento m = 1 derruba U no piso. Ou seja, a lei
+β² é uma propriedade dos ciclos **sincronizados**. Com ~59% de perdas dessincronizadas, ela
+não descreve a evolução de U ciclo a ciclo neste experimento, e sim a parte sincronizada
+dela. O bônus de sincronização (Parte 6) é a continuação natural.
+
+**Por que a média geométrica:** as razões se multiplicam ao longo dos ciclos (U após k
+ciclos = U₀ · Π rᵢ), então a média que preserva o produto é a geométrica. Ela é também a
+média aritmética de ln r, que é simétrica para fatores de subida e de descida. A média
+aritmética das razões sincronizadas seria puxada para cima por um ciclo isolado de 0,39.

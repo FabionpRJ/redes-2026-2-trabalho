@@ -1,0 +1,157 @@
+# delta=0.2 s, antes=0.02 s, depois=0.25 s, piso = 10 x (2w)^-2
+
+== dados/p4/reno-n2-B100/rep1
+eventos: 41 | m=2: 41% | timeouts: 0 | soma das cwnd antes: 126.6 ± 3.7 | w = 63.3 | piso usado = 6.2e-04
+  m=1: 22 eventos | |U_depois/U_antes - 1| mediana = 353.1% (cwnd após PRR), 319.3% (ssthresh)
+  m=2: 17 eventos | |U_depois/U_antes - 1| mediana = 13.6% (cwnd após PRR), 7.4% (ssthresh)
+  regra 'plano'      : 7 ciclos, razões [0.249, 0.338, 7.243, 0.248, 0.664, 0.287, 19.704] -> média geom. 0.922
+  regra 'sincronizada': 11 ciclos, razões [0.249, 0.338, 0.248, 0.287, 0.226, 0.245, 0.361, 0.232, 0.219, 0.23, 0.229] -> média geom. 0.257
+
+== dados/p4/reno-n2-B100/rep2
+eventos: 42 | m=2: 43% | timeouts: 0 | soma das cwnd antes: 127.7 ± 6.3 | w = 63.9 | piso usado = 6.1e-04
+  m=1: 23 eventos | |U_depois/U_antes - 1| mediana = 575.2% (cwnd após PRR), 561.4% (ssthresh)
+  m=2: 18 eventos | |U_depois/U_antes - 1| mediana = 9.7% (cwnd após PRR), 7.2% (ssthresh)
+  regra 'plano'      : 11 ciclos, razões [0.234, 0.542, 8.351, 0.237, 5.317, 0.243, 0.277, 10.109, 0.232, 0.251, 18.468] -> média geom. 0.998
+  regra 'sincronizada': 14 ciclos, razões [0.234, 0.237, 0.243, 0.232, 0.251, 0.245, 0.23, 0.25, 0.296, 0.23, 0.194, 0.255, 0.202, 0.311] -> média geom. 0.242
+
+== dados/p4/reno-n2-B100/rep3
+eventos: 43 | m=2: 40% | timeouts: 0 | soma das cwnd antes: 127.0 ± 4.0 | w = 63.5 | piso usado = 6.2e-04
+  m=1: 25 eventos | |U_depois/U_antes - 1| mediana = 442.8% (cwnd após PRR), 423.1% (ssthresh)
+  m=2: 15 eventos | |U_depois/U_antes - 1| mediana = 14.1% (cwnd após PRR), 2.9% (ssthresh)
+  regra 'plano'      : 0 ciclos, razões [] -> média geom. nan
+  regra 'sincronizada': 8 ciclos, razões [0.233, 0.272, 0.235, 0.292, 0.267, 0.217, 0.256, 0.246] -> média geom. 0.251
+
+== dados/p4/reno-n2-B100/rep4
+eventos: 41 | m=2: 41% | timeouts: 0 | soma das cwnd antes: 127.9 ± 3.6 | w = 64.0 | piso usado = 6.1e-04
+  m=1: 24 eventos | |U_depois/U_antes - 1| mediana = 781.9% (cwnd após PRR), 706.2% (ssthresh)
+  m=2: 17 eventos | |U_depois/U_antes - 1| mediana = 5.9% (cwnd após PRR), 4.0% (ssthresh)
+  regra 'plano'      : 24 ciclos, razões [0.018, 35.67, 0.218, 1.965, 0.603, 1.485, 0.28, 14.141, 0.009, 68.137, 0.078, 8.643, 4.249, 0.008, 55.297, 0.044, 0.266, 85.09, 0.211, 1.582, 0.228, 6.46, 0.242, 0.215] -> média geom. 0.850
+  regra 'sincronizada': 14 ciclos, razões [0.218, 0.28, 0.266, 0.211, 0.228, 0.242, 0.215, 0.244, 0.31, 0.318, 0.225, 0.252, 0.286, 0.305] -> média geom. 0.255
+
+== dados/p4/reno-n2-B100/rep5
+eventos: 42 | m=2: 40% | timeouts: 0 | soma das cwnd antes: 126.7 ± 8.0 | w = 63.4 | piso usado = 6.2e-04
+  m=1: 24 eventos | |U_depois/U_antes - 1| mediana = 924.0% (cwnd após PRR), 888.3% (ssthresh)
+  m=2: 15 eventos | |U_depois/U_antes - 1| mediana = 11.2% (cwnd após PRR), 3.5% (ssthresh)
+  regra 'plano'      : 1 ciclos, razões [0.023] -> média geom. 0.023
+  regra 'sincronizada': 8 ciclos, razões [0.252, 0.265, 0.231, 0.253, 0.227, 0.222, 0.387, 0.27] -> média geom. 0.259
+
+== Resumo
+fração de eventos com m=2: 0.41 ± 0.02 (IC 95%, 5 rep.)
+soma das cwnd antes das perdas: 127.2 ± 0.8 (c = BDP + B = 133)
+|ΔU|/U mediana, m=1: 453.4% (cwnd após PRR) | 424.2% (ssthresh) | 118 eventos
+|ΔU|/U mediana, m=2: 9.3% (cwnd após PRR) | 5.4% (ssthresh) | 82 eventos
+razão por ciclo, regra plano: 0.698 ± 0.723 (IC 95%, 4 rep.) | contém β²=0,25? sim
+razão por ciclo, regra sincronizada: 0.253 ± 0.009 (IC 95%, 5 rep.) | contém β²=0,25? sim
+  (regra sincronizada, todos os 55 ciclos juntos: média geom. 0.252, mediana 0.245)
+
+# ---- sensibilidade (so resumo)
+# delta=0.1 s, antes=0.02 s, depois=0.15 s, piso = 10 x (2w)^-2
+
+== Resumo
+fração de eventos com m=2: 0.27 ± 0.07 (IC 95%, 5 rep.)
+soma das cwnd antes das perdas: 124.8 ± 1.1 (c = BDP + B = 133)
+|ΔU|/U mediana, m=1: 173.9% (cwnd após PRR) | 284.4% (ssthresh) | 165 eventos
+|ΔU|/U mediana, m=2: 35.0% (cwnd após PRR) | 3.8% (ssthresh) | 59 eventos
+razão por ciclo, regra plano: 0.704 ± 0.728 (IC 95%, 4 rep.) | contém β²=0,25? sim
+razão por ciclo, regra sincronizada: 0.252 ± 0.007 (IC 95%, 5 rep.) | contém β²=0,25? sim
+  (regra sincronizada, todos os 41 ciclos juntos: média geom. 0.252, mediana 0.243)
+# delta=0.1 s, antes=0.02 s, depois=0.25 s, piso = 10 x (2w)^-2
+
+== Resumo
+fração de eventos com m=2: 0.27 ± 0.07 (IC 95%, 5 rep.)
+soma das cwnd antes das perdas: 124.8 ± 1.1 (c = BDP + B = 133)
+|ΔU|/U mediana, m=1: 217.7% (cwnd após PRR) | 284.4% (ssthresh) | 165 eventos
+|ΔU|/U mediana, m=2: 7.4% (cwnd após PRR) | 3.8% (ssthresh) | 59 eventos
+razão por ciclo, regra plano: 0.704 ± 0.728 (IC 95%, 4 rep.) | contém β²=0,25? sim
+razão por ciclo, regra sincronizada: 0.252 ± 0.007 (IC 95%, 5 rep.) | contém β²=0,25? sim
+  (regra sincronizada, todos os 41 ciclos juntos: média geom. 0.252, mediana 0.243)
+# delta=0.1 s, antes=0.02 s, depois=0.4 s, piso = 10 x (2w)^-2
+
+== Resumo
+fração de eventos com m=2: 0.27 ± 0.07 (IC 95%, 5 rep.)
+soma das cwnd antes das perdas: 124.8 ± 1.1 (c = BDP + B = 133)
+|ΔU|/U mediana, m=1: 99.7% (cwnd após PRR) | 284.4% (ssthresh) | 165 eventos
+|ΔU|/U mediana, m=2: 14.3% (cwnd após PRR) | 3.8% (ssthresh) | 59 eventos
+razão por ciclo, regra plano: 0.704 ± 0.728 (IC 95%, 4 rep.) | contém β²=0,25? sim
+razão por ciclo, regra sincronizada: 0.252 ± 0.007 (IC 95%, 5 rep.) | contém β²=0,25? sim
+  (regra sincronizada, todos os 41 ciclos juntos: média geom. 0.252, mediana 0.243)
+# delta=0.2 s, antes=0.02 s, depois=0.15 s, piso = 10 x (2w)^-2
+
+== Resumo
+fração de eventos com m=2: 0.41 ± 0.02 (IC 95%, 5 rep.)
+soma das cwnd antes das perdas: 127.2 ± 0.8 (c = BDP + B = 133)
+|ΔU|/U mediana, m=1: 250.1% (cwnd após PRR) | 424.2% (ssthresh) | 118 eventos
+|ΔU|/U mediana, m=2: 20.9% (cwnd após PRR) | 5.4% (ssthresh) | 82 eventos
+razão por ciclo, regra plano: 0.698 ± 0.723 (IC 95%, 4 rep.) | contém β²=0,25? sim
+razão por ciclo, regra sincronizada: 0.253 ± 0.009 (IC 95%, 5 rep.) | contém β²=0,25? sim
+  (regra sincronizada, todos os 55 ciclos juntos: média geom. 0.252, mediana 0.245)
+# delta=0.2 s, antes=0.02 s, depois=0.25 s, piso = 10 x (2w)^-2
+
+== Resumo
+fração de eventos com m=2: 0.41 ± 0.02 (IC 95%, 5 rep.)
+soma das cwnd antes das perdas: 127.2 ± 0.8 (c = BDP + B = 133)
+|ΔU|/U mediana, m=1: 453.4% (cwnd após PRR) | 424.2% (ssthresh) | 118 eventos
+|ΔU|/U mediana, m=2: 9.3% (cwnd após PRR) | 5.4% (ssthresh) | 82 eventos
+razão por ciclo, regra plano: 0.698 ± 0.723 (IC 95%, 4 rep.) | contém β²=0,25? sim
+razão por ciclo, regra sincronizada: 0.253 ± 0.009 (IC 95%, 5 rep.) | contém β²=0,25? sim
+  (regra sincronizada, todos os 55 ciclos juntos: média geom. 0.252, mediana 0.245)
+# delta=0.2 s, antes=0.02 s, depois=0.4 s, piso = 10 x (2w)^-2
+
+== Resumo
+fração de eventos com m=2: 0.41 ± 0.02 (IC 95%, 5 rep.)
+soma das cwnd antes das perdas: 127.2 ± 0.8 (c = BDP + B = 133)
+|ΔU|/U mediana, m=1: 423.1% (cwnd após PRR) | 424.2% (ssthresh) | 118 eventos
+|ΔU|/U mediana, m=2: 14.3% (cwnd após PRR) | 5.4% (ssthresh) | 82 eventos
+razão por ciclo, regra plano: 0.698 ± 0.723 (IC 95%, 4 rep.) | contém β²=0,25? sim
+razão por ciclo, regra sincronizada: 0.253 ± 0.009 (IC 95%, 5 rep.) | contém β²=0,25? sim
+  (regra sincronizada, todos os 55 ciclos juntos: média geom. 0.252, mediana 0.245)
+# delta=0.4 s, antes=0.02 s, depois=0.15 s, piso = 10 x (2w)^-2
+
+== Resumo
+fração de eventos com m=2: 0.43 ± 0.03 (IC 95%, 5 rep.)
+soma das cwnd antes das perdas: 127.5 ± 0.9 (c = BDP + B = 133)
+|ΔU|/U mediana, m=1: 261.4% (cwnd após PRR) | 476.3% (ssthresh) | 114 eventos
+|ΔU|/U mediana, m=2: 20.9% (cwnd após PRR) | 4.8% (ssthresh) | 84 eventos
+razão por ciclo, regra plano: 0.698 ± 0.723 (IC 95%, 4 rep.) | contém β²=0,25? sim
+razão por ciclo, regra sincronizada: 0.253 ± 0.009 (IC 95%, 5 rep.) | contém β²=0,25? sim
+  (regra sincronizada, todos os 56 ciclos juntos: média geom. 0.252, mediana 0.245)
+# delta=0.4 s, antes=0.02 s, depois=0.25 s, piso = 10 x (2w)^-2
+
+== Resumo
+fração de eventos com m=2: 0.43 ± 0.03 (IC 95%, 5 rep.)
+soma das cwnd antes das perdas: 127.5 ± 0.9 (c = BDP + B = 133)
+|ΔU|/U mediana, m=1: 500.4% (cwnd após PRR) | 476.3% (ssthresh) | 114 eventos
+|ΔU|/U mediana, m=2: 10.7% (cwnd após PRR) | 4.8% (ssthresh) | 84 eventos
+razão por ciclo, regra plano: 0.698 ± 0.723 (IC 95%, 4 rep.) | contém β²=0,25? sim
+razão por ciclo, regra sincronizada: 0.253 ± 0.009 (IC 95%, 5 rep.) | contém β²=0,25? sim
+  (regra sincronizada, todos os 56 ciclos juntos: média geom. 0.252, mediana 0.245)
+# delta=0.4 s, antes=0.02 s, depois=0.4 s, piso = 10 x (2w)^-2
+
+== Resumo
+fração de eventos com m=2: 0.43 ± 0.03 (IC 95%, 5 rep.)
+soma das cwnd antes das perdas: 127.5 ± 0.9 (c = BDP + B = 133)
+|ΔU|/U mediana, m=1: 474.5% (cwnd após PRR) | 476.3% (ssthresh) | 114 eventos
+|ΔU|/U mediana, m=2: 14.3% (cwnd após PRR) | 4.8% (ssthresh) | 84 eventos
+razão por ciclo, regra plano: 0.698 ± 0.723 (IC 95%, 4 rep.) | contém β²=0,25? sim
+razão por ciclo, regra sincronizada: 0.253 ± 0.009 (IC 95%, 5 rep.) | contém β²=0,25? sim
+  (regra sincronizada, todos os 56 ciclos juntos: média geom. 0.252, mediana 0.245)
+# delta=0.2 s, antes=0.1 s, depois=0.25 s, piso = 10 x (2w)^-2
+
+== Resumo
+fração de eventos com m=2: 0.41 ± 0.02 (IC 95%, 5 rep.)
+soma das cwnd antes das perdas: 126.4 ± 0.9 (c = BDP + B = 133)
+|ΔU|/U mediana, m=1: 611.4% (cwnd após PRR) | 627.3% (ssthresh) | 122 eventos
+|ΔU|/U mediana, m=2: 8.9% (cwnd após PRR) | 9.4% (ssthresh) | 84 eventos
+razão por ciclo, regra plano: 0.685 ± 0.723 (IC 95%, 4 rep.) | contém β²=0,25? sim
+razão por ciclo, regra sincronizada: 0.265 ± 0.028 (IC 95%, 5 rep.) | contém β²=0,25? sim
+  (regra sincronizada, todos os 58 ciclos juntos: média geom. 0.262, mediana 0.255)
+# delta=0.2 s, antes=0.02 s, depois=0.25 s, piso = 1 x (2w)^-2
+
+== Resumo
+fração de eventos com m=2: 0.41 ± 0.02 (IC 95%, 5 rep.)
+soma das cwnd antes das perdas: 127.2 ± 0.8 (c = BDP + B = 133)
+|ΔU|/U mediana, m=1: 453.4% (cwnd após PRR) | 424.2% (ssthresh) | 118 eventos
+|ΔU|/U mediana, m=2: 9.3% (cwnd após PRR) | 5.4% (ssthresh) | 82 eventos
+razão por ciclo, regra plano: 0.584 ± 0.506 (IC 95%, 5 rep.) | contém β²=0,25? sim
+razão por ciclo, regra sincronizada: 0.244 ± 0.014 (IC 95%, 5 rep.) | contém β²=0,25? sim
+  (regra sincronizada, todos os 67 ciclos juntos: média geom. 0.243, mediana 0.242)

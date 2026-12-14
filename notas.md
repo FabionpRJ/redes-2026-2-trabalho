@@ -146,3 +146,18 @@ de cada rodada. Todas as rodadas passaram no `check_run.py`. Nenhuma foi descart
   - **U não depende de c** (invariância por escala), então 4.3 e 4.4 **não** são afetadas.
     Só I e D mudam com c. Amanhã: reportar I com c = 133 e comentar c_ef (ou rodar com
     `--c 129` para comparar).
+
+## 2026-12-13 — Parte 4, perguntas 4.3 e 4.4 (`p4_ciclos.py`, saída em `resultados_p4.txt`)
+
+* 41% dos eventos são m = 2 (0,41 ± 0,02). Com Δ = 0,1 s cai para 0,27, porque Δ fica
+  abaixo do RTT (~145 ms) e separa reduções do mesmo transbordamento. Usar Δ = 0,2.
+* |ΔU|/U mediano: m = 2 → 5,4% (método ssthresh) ou 9,3% (cwnd após PRR); m = 1 → ~450%.
+  Em m = 1, cortar o fluxo menor multiplica U por ~14 (mediana); cortar o maior mal o muda.
+* **Razão por ciclo (só ciclos que começam com m = 2): 0,253 ± 0,009 (IC 95%, 5 rep.),
+  55 ciclos.** Bate com β² = 0,25. Fica estável em 0,244–0,265 em toda a sensibilidade.
+* A regra do plano (todos os eventos seguidos até o piso) dá 0,70 ± 0,72, com 0 a 24
+  ciclos por repetição, porque mistura ciclos m = 1 (razões de 0,01 a 85). Isso é
+  argumento para o relatório, não erro.
+* Para os slides de sexta ("o que ainda não deu certo"):
+  - o gargalo entrega ~8,7 Mb/s em vez de 10 (VM);
+  - a Σcwnd antes da perda é 127, contra c = 133.

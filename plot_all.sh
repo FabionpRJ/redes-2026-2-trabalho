@@ -26,3 +26,14 @@ if ls "$P4"/rep*/metadata.json > /dev/null 2>&1; then
   cp "$RAIZ/figuras/p4-cwnd-rep1.png" "$RAIZ/figuras/p4-cwnd-reno-n2-B100.png"
   cp "$RAIZ/figuras/p4-decomp-rep1.png" "$RAIZ/figuras/p4-decomp-reno-n2-B100.png"
 fi
+if ls "$P4"/rep*/metadata.json > /dev/null 2>&1; then
+  python3 p4_ciclos.py --fig "$RAIZ/figuras/p4-eventos-rep1.png" "$P4"/rep* > "$RAIZ/resultados_p4.txt"
+  { echo; echo "# ---- sensibilidade (so resumo)"
+    for d in 0.1 0.2 0.4; do for dep in 0.15 0.25 0.4; do
+      python3 p4_ciclos.py --curto --delta $d --depois $dep "$P4"/rep*
+    done; done
+    python3 p4_ciclos.py --curto --antes 0.1 "$P4"/rep*
+    python3 p4_ciclos.py --curto --piso-fator 1 "$P4"/rep*
+  } >> "$RAIZ/resultados_p4.txt"
+  sed -i "s#\.\./dados#dados#g" "$RAIZ/resultados_p4.txt"
+fi
