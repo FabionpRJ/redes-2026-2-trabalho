@@ -3,9 +3,7 @@
 **Autor:** Fabio Patão
 **Código e dados:** <https://github.com/FabionpRJ/redes-2026-2-trabalho>
 
-> **Rascunho.** Os trechos marcados com ‹PREENCHER› dependem das 6 rodadas finais da
-> Parte 2 (`sudo ./run_p2.sh`). Os números marcados com *(teste)* vêm da rodada de teste
-> com q = 100 e devem ser substituídos pelos das repetições.
+> **Rascunho.** Partes 2 e 3 completas. As Partes 4 e 5 ainda não começaram.
 
 ## Como reproduzir
 
@@ -26,26 +24,32 @@ nele a cwnd chega a ~2·(BDP + q) e há uma rajada de perdas.
 ![q = 20](../figuras/p2-q20.png)
 ![q = 100](../figuras/p2-q100.png)
 
+Gráficos das 6 rodadas: `figuras/p2-q{20,100}-rep{1,2,3}.png`. Os gráficos acima são os
+da rep1. Em todas as rodadas o máximo da fila é 20 ou 100, igual ao `--buffer` (conferido
+pelo `ci/check_run.py`). Nenhuma rodada foi descartada.
+
 ### Tabela de RTT (ping a 10 Hz, h1 → r)
 
-‹PREENCHER com `dados/p2/resumo.md`, gerado pelo `./plot_all.sh`›
+O RTT médio ± dp de cada repetição é a saída do `plot_cwnd.py` (`dados/p2/q*/rep*/rtt.txt`),
+com todas as amostras do ping, inclusive o slow start inicial. A tabela completa, com a
+coluna "regime" (t ≥ 10 s), está em `dados/p2/resumo.md`.
 
-| q | rep | RTT médio ± dp (ms) |
-|---|---|---|
-| 20 | 1 | ‹ › |
-| 20 | 2 | ‹ › |
-| 20 | 3 | ‹ › |
-| 100 | 1 | ‹ › |
-| 100 | 2 | ‹ › |
-| 100 | 3 | ‹ › |
+| q | rep | RTT médio ± dp (ms) | RTT no regime ± dp (ms) | RTT no regime, mín–máx (ms) | vazão (Mb/s) |
+|---|---|---|---|---|---|
+| 20 | 1 | 132,3 ± 28,5 | 133,5 ± 25,8 | 69–190 | 1,424 |
+| 20 | 2 | 132,9 ± 27,9 | 134,1 ± 25,4 | 78–214 | 1,424 |
+| 20 | 3 | 132,3 ± 28,3 | 133,4 ± 25,7 | 76–192 | 1,425 |
+| 100 | 1 | 591,4 ± 127,8 | 601,0 ± 108,9 | 378–793 | 1,425 |
+| 100 | 2 | 578,8 ± 138,7 | 591,6 ± 115,5 | 317–777 | 1,425 |
+| 100 | 3 | 593,1 ± 126,8 | 602,1 ± 107,9 | 378–800 | 1,425 |
 
-| q | RTT médio, IC 95% (ms) | vazão, IC 95% (Mb/s) |
-|---|---|---|
-| 20 | ‹ › | ‹ › |
-| 100 | ‹ › | ‹ › |
+Média das 3 repetições, com IC de 95% (média ± 4,303 · s/√3, em que s é o desvio padrão
+entre as médias das repetições e 4,303 é o t de Student com 2 graus de liberdade):
 
-O IC de 95% é média ± t₀,₉₇₅;₂ · s/√3, com t₀,₉₇₅;₂ = 4,303 e s o desvio padrão
-entre as médias das 3 repetições.
+| q | RTT médio (ms) | RTT no regime (ms) | fila média no regime (pkts) | vazão (Mb/s) |
+|---|---|---|---|---|
+| 20 | 132,5 ± 0,9 | 133,7 ± 0,9 | 14,6 ± 0,1 | 1,425 ± 0,002 |
+| 100 | 587,8 ± 19,4 | 598,2 ± 14,3 | 76,3 ± 2,0 | 1,425 ± 0,001 |
 
 ### 2.1 Onde ficam o buffer e o atraso
 
@@ -61,7 +65,8 @@ tc qdisc add dev s1-eth2 parent 1:10 handle 20: pfifo limit 100
 
 * **Buffer de q pacotes:** fica na interface `s1-eth2`, a saída de s1 em direção a s2.
   Um HTB limita a taxa a 1,5 Mb/s e, abaixo dele, um `pfifo limit q` faz a fila drop-tail.
-  Os descartes contados por esse pfifo (124 na rodada de teste) são as perdas que o Reno vê.
+  Os descartes contados por esse pfifo são as perdas que o Reno vê: 223 a 260 por rodada
+  com q = 20 e 124 a 125 com q = 100.
 * **Atraso de propagação:** fica na interface `h1-eth0`, a saída do emissor, com um
   `netem delay 20ms`. O `limit 100000` garante que o netem nunca descarte pacotes.
   Assim o atraso de ida e volta inteiro é aplicado de uma só vez, na ida.
@@ -83,40 +88,66 @@ Um pacote de dados ocupa 1514 B no quadro Ethernet, o que dá t_pkt = 1514 · 8 
 ≈ 8,1 ms (com "1500 B", 8 ms). A fila cheia dá então ~20 + 8·20 ≈ 180 ms com q = 20 e
 ~20 + 8·100 ≈ 820 ms com q = 100.
 
-Na rodada de teste *(teste)*, a fila média no regime foi 76,6 pacotes. O tamanho médio
-dos pacotes na fila, medido como `backlog_bytes / backlog_pkts`, foi ~1408 B, o que dá
-t_pkt = 7,51 ms. A previsão é então 20 + 76,6 · 7,51 = **595 ms**, e o ping mediu
-**600,7 ± 108,5 ms**, uma diferença de 1 %. O tamanho médio fica abaixo de 1514 B porque
-há pacotes ICMP de 98 B na fila (ver 2.3).
+O `queue.csv` permite medir t_pkt diretamente: dividindo `backlog_bytes` por
+`backlog_pkts`, o tamanho médio dos pacotes na fila é ~1407 B, o que dá t_pkt = 7,50 ms.
+Esse tamanho fica abaixo de 1514 B porque há pacotes ICMP de 98 B misturados na fila
+(ver 2.3). A conferência, com a fila média no regime:
 
-‹PREENCHER: a mesma conferência para q = 20 e q = 100, com as médias das 3 repetições›
+| q | fila média (pkts) | previsto: 20 + fila · 7,5 ms | RTT medido no regime | diferença |
+|---|---|---|---|---|
+| 20 | 14,6 | 129,5 ms | 133,7 ± 0,9 ms | +3 % |
+| 100 | 76,3 | 593 ms | 598,2 ± 14,3 ms | +1 % |
+
+A relação vale também ponto a ponto: o RTT no regime fica entre 69 e 214 ms com q = 20
+(a faixa esperada vai até ~180 ms) e entre 317 e 800 ms com q = 100 (até ~820 ms). Os
+poucos valores acima de ~180 ms com q = 20 são raros (o máximo, 214 ms, aparece numa
+rodada só) e ainda não foram explicados. A sobra sistemática (+3 % e +1 %) tem uma causa
+provável, ainda não verificada: o monitor amostra só o pfifo e não vê o pacote que está
+em serviço no HTB, o que soma ~1 t_pkt (7,5 ms ≈ 6 % de 130 ms e ≈ 1 % de 600 ms).
+
+O desvio padrão do RTT (~26 ms com q = 20 e ~110 ms com q = 100) é o próprio dente de
+serra. A fila oscila entre ~q/2 e q, então o RTT oscila entre ~20 + 4q e ~20 + 8q ms.
 
 ### 2.3 Pico e vale do dente de serra
 
 BDP = 1,5 Mb/s × 20 ms = 30 kbit ≈ 2,5 pacotes, então o pico esperado é
 BDP + q ≈ **22,5** (q = 20) e **102,5** (q = 100).
 
-Os picos e vales foram medidos em cada dente, usando como marca de cada redução a mudança
-do `ssthresh` (`analise_p2.py`).
+Os picos e vales foram medidos em todos os dentes depois de t = 10 s pelo `analise_p2.py`.
+Uma redução é uma queda da cwnd. Quedas separadas por menos de 1,5 srtt contam como a mesma
+redução, porque no Linux a cwnd cai aos poucos, ao longo de ~1 RTT (PRR). A mudança de
+`ssthresh` **não** serve sozinha para isso: com um fluxo só, reduções seguidas costumam dar
+o mesmo ssthresh (por exemplo 47 e 47, ou 11 e 11) e a mudança não aparece. A primeira
+versão do script contou só 12 das ~110 reduções com q = 20 por causa disso.
 
-| q | pico medido | BDP + q | vale | vale/pico | duração do dente |
-|---|---|---|---|---|---|
-| 100 *(teste)* | 95,8 (95–97, 6 dentes) | 102,5 | 47,5 | 0,496 | 29,0 s |
-| 20 | ‹ › | 22,5 | ‹ › | ‹ › | ‹ › |
-| 100 | ‹ › | 102,5 | ‹ › | ‹ › | ‹ › |
+| q | rep | pico (faixa) | vale (faixa) | vale/pico | dente (s) | nº de dentes |
+|---|---|---|---|---|---|---|
+| 20 | 1 | 22,0 (21–23) | 10,9 (5–11) | 0,496 | 1,7 | 112 |
+| 20 | 2 | 22,1 (21–23) | 11,0 (10–11) | 0,498 | 1,7 | 114 |
+| 20 | 3 | 22,1 (21–23) | 11,0 (10–11) | 0,497 | 1,7 | 111 |
+| 100 | 1 | 95,4 (95–96) | 47,6 (47–48) | 0,499 | 28,9 | 5 |
+| 100 | 2 | 95,4 (95–97) | 47,4 (47–48) | 0,497 | 29,2 | 5 |
+| 100 | 3 | 95,6 (95–96) | 47,8 (47–48) | 0,500 | 28,7 | 5 |
+| **20** | média ± IC | **22,1 ± 0,1** (BDP + q = 22,5) | | **0,497 ± 0,002** | **1,7** | |
+| **100** | média ± IC | **95,5 ± 0,3** (BDP + q = 102,5) | | **0,499 ± 0,004** | **28,9 ± 0,6** | |
 
-A razão vale/pico (0,496) bate com β = 1/2.
-
-O pico fica ~6 pacotes **abaixo** de BDP + q por causa do próprio ping. Ele manda 10
-pacotes por segundo pelo mesmo gargalo e, com a fila cheia, cada um fica ~0,8 s nela.
-Assim há sempre ~8 pacotes ICMP ocupando vagas do pfifo, e sobram ~100 − 8 + 2,5 ≈ 95
-para o TCP. O tamanho médio de ~1408 B por pacote na fila (2.2) confirma isso:
-(92 · 1514 + 8 · 98) / 100 ≈ 1401 B. Com q = 20 o RTT é menor, então o efeito deve
-cair para ~1–2 pacotes. ‹conferir›
-
-A duração do dente também confere. Depois da redução, a cwnd sobe 1 pacote por RTT, e o
-RTT cresce junto com a fila. De ~48 até ~96 pacotes são 48 RTTs, com RTT médio de ~0,6 s,
-ou seja, ~29 s.
+* **Vale/pico** = 0,497 e 0,499: é o β = 1/2 do Reno.
+* **Pico com q = 20:** 22,1, praticamente BDP + q = 22,5.
+* **Pico com q = 100:** 95,5, ou seja, **7 pacotes abaixo** de BDP + q. A causa é o próprio
+  ping. Ele manda 10 pacotes por segundo pelo mesmo gargalo e, com a fila quase cheia,
+  cada um fica ~0,77 s nela. Assim há ~8 pacotes ICMP ocupando vagas do pfifo, e sobram
+  ~100 − 8 + 2,5 ≈ 95 para o TCP. Com q = 20 o RTT é ~0,15 s no pico, então são só ~1,5
+  pings na fila, e o pico fica ~0,4 abaixo. A conta do tamanho médio confirma:
+  (92 · 1514 + 8 · 98) / 100 ≈ 1401 B, perto dos ~1407 B medidos na fila (2.2).
+  Consequência para a Parte 4: com `--ping`, a "capacidade" efetiva é c ≈ BDP + B − 10 · RTT_fila.
+  Na Parte 4 o ping não é usado, então c = BDP + B.
+* **Duração do dente:** depois da redução, a cwnd sobe 1 pacote por RTT, e o RTT cresce
+  junto com a fila. Com q = 100 são 48 RTTs (de 48 a 96) de ~0,6 s, o que dá ~29 s (medido:
+  28,9 ± 0,6 s). Com q = 20 são 11 RTTs de ~0,15 s, o que dá ~1,7 s (medido: 1,7 s). Por isso
+  há ~110 dentes com q = 20 e só 5 com q = 100 em 190 s.
+* **Uma anomalia:** em q = 20, rep1, em t ≈ 192 s, houve duas reduções seguidas
+  (cwnd 19 → 9 → ~5, ssthresh 5). A cwnd caiu pela metade duas vezes em sequência.
+  É o vale de 5 na tabela, e foi o único caso nas 6 rodadas.
 
 ### 2.4 Buffer grande não aumenta a vazão
 
@@ -128,15 +159,29 @@ fila no vale. Daí para cima, todo pacote a mais no buffer só soma fila parada.
 não muda, porque o enlace já estava 100 % ocupado. O RTT, por outro lado, cresce 8 ms
 por pacote.
 
-Nos dados *(teste, q = 100)*:
+Nos dados:
 
-* a fila mínima no regime foi **46 pacotes**: nunca zerou;
-* a vazão foi **1,425 Mb/s** de payload, contra 1,5 Mb/s de taxa de linha. Os cabeçalhos
-  ocupam 1448/1514 ≈ 95,6 % e o ping ocupa 10 × 98 B × 8 ≈ 8 kb/s, o que dá
-  ≈ 1,427 Mb/s. Ou seja, o enlace estava cheio.
+| q | fila mínima no regime (pkts), rep1–3 | vazão (Mb/s) | RTT no regime (ms) |
+|---|---|---|---|
+| 20 | 1, 6, 6 | 1,425 ± 0,002 | 133,7 ± 0,9 |
+| 100 | 47, 41, 46 | 1,425 ± 0,001 | 598,2 ± 14,3 |
 
-‹PREENCHER: fila mínima e vazão com q = 20 e q = 100 (média ± IC). Se as vazões forem
-iguais dentro do IC e o RTT for ~4× maior com q = 100, isso responde à pergunta.›
+* **A fila nunca zerou.** Com q = 20, o mínimo típico foi 6 pacotes (a previsão para o vale
+  era ~8,75 − 1,5 dos pings). O único mínimo de 1 pacote é a redução dupla de t ≈ 192 s
+  da rep1 (2.3): mesmo com cwnd ≈ 5, ainda maior que o BDP de 2,5, o enlace não ficou ocioso.
+* **A vazão é a mesma:** 1,425 Mb/s nos dois casos, com ICs que se sobrepõem totalmente
+  (± 0,002). Essa é a vazão máxima possível. Dos 1,5 Mb/s de linha, sobram
+  1,5 × 1448/1514 ≈ 1,435 Mb/s de payload TCP, e o ping ocupa ~0,008 Mb/s, o que dá
+  ≈ 1,427 Mb/s.
+* **O RTT é 4,5 vezes maior** com q = 100: 598 ms contra 134 ms, uma diferença muito maior
+  que a variação entre repetições. Os 80 pacotes a mais de buffer viraram ~460 ms de fila
+  parada, sem nenhum ganho de vazão. Isso é bufferbloat.
+
+O mecanismo, nos termos do Reno: ele só reduz a janela quando há **perda**, ou seja,
+quando o buffer transborda. Enquanto não há perda, a janela cresce e o excesso sobre o BDP
+fica parado no buffer. Quanto maior o buffer, mais alto o pico do dente e maior a fila
+média, mas o enlace não transmite mais rápido do que C. O RTT alto é consequência da fila
+cheia, e não um sinal que o Reno use.
 
 ---
 

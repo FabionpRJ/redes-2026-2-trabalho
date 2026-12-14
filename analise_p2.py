@@ -35,21 +35,27 @@ def ping(run_dir, t0):
 
 
 def dentes(df, t_fim):
-    """Picos/vales da cwnd a partir das mudancas de ssthresh (uma por reducao)."""
-    s = df["ssthresh_pkts"]
-    mud = df["t_s"][s.notna() & (s != s.shift())].to_numpy()
-    ev = [t for i, t in enumerate(mud) if i == 0 or t - mud[i - 1] > 1.0]   # agrupa recuperacao
-    ev = [t for t in ev if t >= T_INI]
+    """Picos/vales da cwnd, um por reducao de janela.
+
+    Nao da para usar so a mudanca de ssthresh: com um fluxo so, reducoes seguidas costumam
+    dar o MESMO ssthresh (ex.: 47, 47), e a mudanca nao aparece. No Reno a cwnd so cai em
+    perda; a queda e gradual (PRR, ~1 RTT), entao quedas separadas por menos de 1,5 srtt
+    sao a mesma reducao. Pico = cwnd logo antes da reducao; vale = minimo ate a proxima.
+    """
+    t, c = df["t_s"].to_numpy(), df["cwnd_pkts"].to_numpy(float)
+    srtt = df["srtt_ms"].to_numpy(float) / 1e3
+    quedas = np.flatnonzero(np.diff(c) < 0) + 1
+    ev, ultima = [], -np.inf
+    for k in quedas:
+        if t[k] - ultima > 1.5 * srtt[k]:
+            ev.append(k)
+        ultima = t[k]
+    ev = [k for k in ev if t[k] >= T_INI]
     picos, vales = [], []
-    t, c = df["t_s"].to_numpy(), df["cwnd_pkts"].to_numpy()
-    for a, b in zip(ev, ev[1:] + [t_fim]):
-        seg = c[(t >= a) & (t < b)]
-        if not len(seg):
-            continue
-        vales.append(seg.min())
-        if b != t_fim:
-            picos.append(seg.max())
-    return picos, vales, np.diff(ev)
+    for a, b in zip(ev, ev[1:]):
+        picos.append(c[a - 1])
+        vales.append(c[a:b].min())
+    return picos, vales, np.diff(t[ev])
 
 
 def analisa(run_dir):
@@ -80,7 +86,8 @@ def analisa(run_dir):
     picos, vales, per = dentes(df, t_fim)
     r["pico"] = float(np.mean(picos)) if picos else math.nan
     r["pico_faixa"] = f"{min(picos):.0f}-{max(picos):.0f}" if picos else "-"
-    r["vale"] = float(np.mean(vales[:len(picos)])) if picos else math.nan
+    r["vale"] = float(np.mean(vales)) if picos else math.nan
+    r["vale_faixa"] = f"{min(vales):.0f}-{max(vales):.0f}" if picos else "-"
     r["razao"] = float(np.mean([v / p for v, p in zip(vales, picos)])) if picos else math.nan
     r["periodo"] = float(np.mean(per)) if len(per) else math.nan
     r["n_dentes"] = len(picos)
@@ -102,13 +109,13 @@ def main():
 
     print(f"### Por rodada (regime: t >= {T_INI:g} s)\n")
     print("| rodada | RTT ping médio ± dp (ms) | RTT regime ± dp (ms) | RTT regime min–max | fila média (min–max) "
-          "| 20 + fila·t_pkt (ms) | vazão (Mb/s) | pico cwnd (faixa) | vale | vale/pico | dente (s) | descartes |")
-    print("|---|---|---|---|---|---|---|---|---|---|---|---|")
+          "| 20 + fila·t_pkt (ms) | vazão (Mb/s) | pico cwnd (faixa) | vale | vale/pico | dente (s) | nº dentes | descartes |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     for r in rs:
         print(f"| {r['rodada']} | {r['rtt_media']:.1f} ± {r['rtt_dp']:.1f} | {r['rtt_reg_media']:.1f} ± {r['rtt_reg_dp']:.1f} "
               f"| {r['rtt_reg_min']:.0f}–{r['rtt_reg_max']:.0f} | {r['fila_media']:.1f} ({r['fila_min']}–{r['fila_max']}) "
               f"| {r['rtt_previsto']:.1f} (t_pkt={r['ms_por_pkt']:.2f}) | {r['vazao_reg']:.3f} (iperf {r['vazao_iperf']:.3f}) "
-              f"| {r['pico']:.1f} ({r['pico_faixa']}) | {r['vale']:.1f} | {r['razao']:.3f} | {r['periodo']:.1f} "
+              f"| {r['pico']:.1f} ({r['pico_faixa']}) | {r['vale']:.1f} ({r['vale_faixa']}) | {r['razao']:.3f} | {r['periodo']:.1f} | {r['n_dentes']} "
               f"| {r['descartes']} |")
 
     qs = sorted({r["q"] for r in rs})
