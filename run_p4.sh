@@ -21,7 +21,7 @@ for rep in $(seq 1 "$REPS"); do
     --stagger 15 --duration 150 --qmon --out "$out"
   kill $VM 2>/dev/null || true
   python3 "$RAIZ/ci/check_run.py" "$out" --rtt-ms 40,40 --min-backoffs 5 || echo "!!! check_run falhou em $out"
-  awk 'NR>2 {s+=$15; n++; if ($15<m || m=="") m=$15} END {if (n) printf "    CPU ociosa: media %.0f%%, minimo %d%%\n", s/n, m}' "$out/vmstat.txt"
+  awk '$1 ~ /^[0-9]+$/ && NF >= 17 {s+=$15; n++; if (n==1 || $15+0 < m+0) m=$15} END {if (n) printf "    CPU ociosa: media %.0f%%, minimo %d%%\n", s/n, m}' "$out/vmstat.txt"
 done
 mn -c > /dev/null 2>&1 || true
 [ -n "$SUDO_USER" ] && chown -R "$SUDO_USER": "$RAIZ/dados/p4"

@@ -1,0 +1,22 @@
+{
+ "pasta": "/home/redes-2026/github/trabalho-redes-ig/dados/p4/reno-n2-B100/rep2/",
+ "n": 2,
+ "BDP": 33.03,
+ "c": 133.03,
+ "max_erro_identidade": 2.220446049250313e-15,
+ "dif_formulas_vs_ig_metrics": 0.0,
+ "reducoes": {
+  "flow1": 33,
+  "flow2": 31
+ },
+ "timeouts": {
+  "flow1": 0,
+  "flow2": 0
+ },
+ "soma_cwnd_antes_perda_media": 123.76666666666667,
+ "soma_cwnd_antes_perda_dp": 10.657004804936019,
+ "frac_reducoes_com_outro_fluxo_em_1rtt": 0.467,
+ "rtt_medio_ms": 143.0,
+ "w_medio": 52.4,
+ "piso_U": 9.118237886324508e-05
+}

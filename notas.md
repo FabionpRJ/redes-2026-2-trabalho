@@ -117,3 +117,32 @@ Dados em `ig_starter/dados/p4/teste/` (fora do git). Rodado **sem `--qmon`**.
 * A VM tem 3,3 GB de RAM e 2 núcleos. Às 22h30 havia 2 GB em swap e swap ativo, com o
   Firefox ocupando ~1,5 GB. **Fechar o Firefox antes das rodadas.** Os scripts
   `run_p4.sh` e `run_p5.sh` gravam `vmstat.txt` por rodada e imprimem a CPU ociosa.
+
+## 2026-12-13 (22h32–22h47) — Parte 4, 5 repetições (reno, n = 2, B = 100)
+
+Firefox fechado: o swap caiu de 2,0 para 0,9 GB, mas ainda há algum swap in/out no início
+de cada rodada. Todas as rodadas passaram no `check_run.py`. Nenhuma foi descartada.
+
+| rep | max \|D−(U+I)\| | reduções f1/f2 | timeouts | Σcwnd antes da perda | frac. sincronizadas (<1 RTT) | fila mín. (20–160 s) | vazão Σ (20–160 s) | CPU ociosa (média / mín.) |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 2,0e-15 | 32 / 31 | 0 | 124,4 ± 7,1 | 0,52 | 28 | 8,16 Mb/s | 34 % / 0 % |
+| 2 | 2,2e-15 | 33 / 31 | 0 | 123,8 ± 10,7 | 0,47 | 29 | 8,43 Mb/s | 42 % / 5 % |
+| 3 | 2,0e-15 | 37 / 27 | 0 | 124,7 ± 7,6 | 0,47 | 25 | 8,24 Mb/s | 36 % / 1 % |
+| 4 | 2,2e-15 | 33 / 30 | 0 | 124,9 ± 7,8 | 0,55 | 26 | 8,37 Mb/s | 43 % / 7 % |
+| 5 | 2,0e-15 | 34 / 29 | 0 | 125,4 ± 9,4 | 0,54 | 28 | 8,39 Mb/s | 40 % / 1 % |
+
+* **Identidade D = U + I:** confere com erro ≤ 2,2e-15 em todas as repetições.
+* **Perdas:** a maioria **não** é sincronizada. Só ~50 % das reduções têm uma do outro
+  fluxo a menos de 1 RTT. É isso que mantém U em 1e-2–1e-1 em vez de cair até o piso:
+  U chega a ~1e-4 em sequências de perdas juntas e volta a ~0,1 a cada perda isolada.
+* **Gargalo entrega menos que C = 10 Mb/s:** a fila **nunca** esvaziou (mínimo de 25 a
+  29 pacotes), mas a vazão somada foi 8,2–8,4 Mb/s de payload, contra 9,56 possíveis.
+  O próprio pfifo registra ~8,7 Mb/s em média ("Sent ... bytes" no metadata). Então
+  não é o TCP deixando o enlace ocioso: é o HTB/VM que não drena a 10 Mb/s. Houve
+  45 % de tempo de sistema, 2 núcleos e CPU ociosa chegando a 0–7 % em alguns segundos.
+  Na Parte 2 (1,5 Mb/s) a vazão bateu exatamente com C.
+  - C efetivo ≈ 8,7 Mb/s no fio, o que dá BDP_ef ≈ 29 e c_ef ≈ 129. A Σcwnd medida antes
+    das perdas (≈ 124,7) fica 3 % abaixo de c_ef e 6 % abaixo de c = 133.
+  - **U não depende de c** (invariância por escala), então 4.3 e 4.4 **não** são afetadas.
+    Só I e D mudam com c. Amanhã: reportar I com c = 133 e comentar c_ef (ou rodar com
+    `--c 129` para comparar).
