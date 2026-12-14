@@ -80,3 +80,20 @@ Bate com a tabela do plano e com o enunciado.
   20 + 76,6 × 7,51 ms = 595 ms previstos, contra 600,7 ms medidos.
   Os 7,51 ms por pacote, e não 8,07 ms, vêm dos pacotes ICMP (98 B) misturados na fila.
   Isso reforça a explicação do pico de 96.
+
+## 2026-12-13 — teste da Parte 4 (n = 2, Reno, RTT 40 ms, C = 10 Mb/s, B = 100)
+
+Dados em `ig_starter/dados/p4/teste/` (fora do git). Rodado **sem `--qmon`**.
+
+* Os dois fluxos aparecem. O flow2 começa em t = 15,36 s.
+* Houve 31 e 28 mudanças de ssthresh, e 34 e 31 reduções detectadas pela queda da cwnd
+  (agrupadas por 1,5 srtt). De novo há ssthresh repetido em reduções seguidas (4 e 3 casos),
+  então o `detect_backoffs` não pode usar só a mudança de ssthresh. Na perda, a cwnd cai
+  ao longo de ~1 RTT (75 → 61 → 39 → 37 em ~0,25 s, PRR) e o ssthresh muda logo na
+  primeira amostra da queda.
+* BDP = 10 Mb/s × 40 ms / 1514 B ≈ 33 pkts, então c = BDP + B ≈ 133.
+* **Vazão suspeita:** a soma dos dois fluxos de 20 a 160 s foi 8,05 Mb/s (4,02 + 4,03),
+  contra um teto de payload de 9,56 Mb/s. Com o flow1 sozinho (2 a 15 s) deu 8,84.
+  Em teoria a fila não esvazia (a soma das cwnd no vale fica em ~55 ou mais, acima do BDP
+  de 33), então era para dar ~9,5. Hipótese: CPU da VM (2 núcleos, loadavg 1,73).
+  **Antes da Parte 4: rodar de novo com `--qmon` e `mpstat 1` ou `top` aberto.**
