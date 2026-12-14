@@ -97,3 +97,23 @@ Dados em `ig_starter/dados/p4/teste/` (fora do git). Rodado **sem `--qmon`**.
   Em teoria a fila não esvazia (a soma das cwnd no vale fica em ~55 ou mais, acima do BDP
   de 33), então era para dar ~9,5. Hipótese: CPU da VM (2 núcleos, loadavg 1,73).
   **Antes da Parte 4: rodar de novo com `--qmon` e `mpstat 1` ou `top` aberto.**
+
+## 2026-12-13 (noite) — preparação da Parte 4
+
+* `detect_backoffs` foi implementado em `ig_metrics.py`. Usa a mudança de ssthresh **ou** a
+  queda da cwnd, agrupadas por 1,5 srtt (passe `srtt_ms`; sem ele, recuperações longas
+  como as de q = 100 se partem em duas). O plano sugeria usar só o ssthresh, mas isso
+  perde reduções que repetem o valor.
+  Validação com dados que já conhecemos:
+  - P2, q = 20, rep1: 113 reduções depois de 10 s (só pelo ssthresh seriam 12);
+  - P2, q = 100, rep2: 6 reduções depois de 10 s;
+  - P4, teste: 34 e 31 reduções, sem timeouts. No gráfico de validação, toda queda tem
+    uma linha, e não há linhas em trechos sem queda.
+* `p4_analise.py`, no teste: max |D − (U + I)| = 2,0e-15. As fórmulas vetorizadas
+  coincidem com as do `ig_metrics` (diferença 0). A soma das cwnd antes das perdas foi
+  123,8 ± 7,0, contra c = 133. U = 0 exatamente em 6% das amostras (cwnd iguais).
+  60% das reduções têm uma do outro fluxo a menos de 1 RTT.
+  U não fica no piso: cada perda isolada de um só fluxo joga U de volta para ~0,1.
+* A VM tem 3,3 GB de RAM e 2 núcleos. Às 22h30 havia 2 GB em swap e swap ativo, com o
+  Firefox ocupando ~1,5 GB. **Fechar o Firefox antes das rodadas.** Os scripts
+  `run_p4.sh` e `run_p5.sh` gravam `vmstat.txt` por rodada e imprimem a CPU ociosa.

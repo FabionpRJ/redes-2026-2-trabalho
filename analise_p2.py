@@ -63,7 +63,7 @@ def analisa(run_dir):
     df = flows["flow1"]
     t_fim = df["t_s"].max()
     a = meta["args"]
-    r = {"rodada": os.path.relpath(run_dir), "q": a["buffer"]}
+    r = {"rodada": os.path.relpath(run_dir, os.path.dirname(os.path.abspath(__file__))), "q": a["buffer"]}
 
     pg = ping(run_dir, meta["inicio_epoch"])
     r["rtt_media"], r["rtt_dp"] = pg.rtt_ms.mean(), pg.rtt_ms.std()          # igual ao plot_cwnd

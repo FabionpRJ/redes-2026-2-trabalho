@@ -114,7 +114,8 @@ def throughput_mbps(df: pd.DataFrame, t_from: float | None = None, t_to: float |
 
 # ----------------------------------------------------------------------------- TODO
 def detect_backoffs(t, cwnd, ssthresh=None, drop_frac: float = 0.2,
-                    timeout_cwnd: int = 2) -> tuple[np.ndarray, np.ndarray]:
+                    timeout_cwnd: int = 2, srtt_ms=None,
+                    merge_s: float = 0.3) -> tuple[np.ndarray, np.ndarray]:
     """Detecta reducoes de janela de UM fluxo.
 
     Parametros: t, cwnd (e opcionalmente ssthresh) de um fluxo, na ordem do CSV.
@@ -125,9 +126,53 @@ def detect_backoffs(t, cwnd, ssthresh=None, drop_frac: float = 0.2,
     mais confiavel. Uma reducao para cwnd <= timeout_cwnd e um timeout.
 
     Devolve (t_reducoes, t_timeouts), dois arrays de instantes em segundos.
+
+    Implementacao (Parte 4.3). Dois sinais, porque nenhum basta sozinho nos nossos dados:
+      * mudanca de ssthresh (inclusive o primeiro valor, que e a saida do slow start, e
+        aumentos): o sinal mais confiavel, mas reducoes seguidas que dao o MESMO ssthresh
+        (ex.: 47 -> 47) nao aparecem; na Parte 2 isso escondia ~90% das reducoes;
+      * queda da cwnd: no Reno a cwnd so diminui em perda/ECN/timeout.
+    As amostras em queda sao agrupadas: quedas separadas por menos de `merge_s` (ou de
+    1,5 srtt, se `srtt_ms` for dado) sao a MESMA reducao (PRR, ~1 RTT). Um grupo conta se o
+    ssthresh mudou nele ou se a cwnd caiu pelo menos `drop_frac` do valor anterior ao grupo
+    (filtra ajustes de 1 pacote). O instante devolvido e o da primeira amostra do grupo.
+    Timeout: a cwnd chega a <= timeout_cwnd no grupo; esses instantes saem nas DUAS listas.
     """
-    # TODO (Parte 4, pergunta 4.3)
-    raise NotImplementedError
+    t = np.asarray(t, float)
+    c = np.asarray(cwnd, float)
+    ss = None
+    if ssthresh is not None:
+        ss = pd.to_numeric(pd.Series(ssthresh), errors="coerce").to_numpy(float)
+        ss[(ss <= 0) | (ss > 1e6)] = np.nan            # "sem ssthresh" (slow start inicial)
+    if srtt_ms is not None:
+        gap = 1.5 * np.asarray(srtt_ms, float) / 1e3
+    else:
+        gap = np.full(t.size, merge_s)
+
+    # candidatos: amostras em que a cwnd caiu ou o ssthresh mudou
+    caiu = np.zeros(t.size, bool)
+    caiu[1:] = c[1:] < c[:-1]
+    mudou = np.zeros(t.size, bool)
+    if ss is not None:
+        prev = pd.Series(ss).ffill().shift().to_numpy()
+        mudou = ~np.isnan(ss) & (np.isnan(prev) | (ss != prev))
+    idx = np.flatnonzero(caiu | mudou)
+
+    red, tos = [], []
+    k = 0
+    while k < idx.size:
+        ini = fim = idx[k]
+        k += 1
+        while k < idx.size and t[idx[k]] - t[fim] <= gap[idx[k]]:
+            fim = idx[k]
+            k += 1
+        antes = c[ini - 1] if ini > 0 else c[ini]
+        menor = c[ini:fim + 1].min()
+        if mudou[ini:fim + 1].any() or menor <= (1.0 - drop_frac) * antes:
+            red.append(t[ini])
+            if menor <= timeout_cwnd:
+                tos.append(t[ini])
+    return np.asarray(red), np.asarray(tos)
 
 
 def sync_estimate(backoffs: list[tuple[float, str]], n: int, delta: float) -> tuple[float, float]:

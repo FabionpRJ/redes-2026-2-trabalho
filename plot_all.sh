@@ -12,3 +12,17 @@ for q in 20 100; do
   cp "$RAIZ/figuras/p2-q$q-rep1.png" "$RAIZ/figuras/p2-q$q.png"
 done
 python3 "$RAIZ/analise_p2.py" "$RAIZ/dados/p2" | tee "$RAIZ/dados/p2/resumo.md"
+
+# ---------------------------------------------------------------- Parte 4
+P4="$RAIZ/dados/p4/reno-n2-B100"
+if ls "$P4"/rep*/metadata.json > /dev/null 2>&1; then
+  for d in "$P4"/rep*/; do
+    rep=$(basename "$d")
+    python3 plot_cwnd.py "$d" -o "$RAIZ/figuras/p4-cwnd-$rep.png" > /dev/null
+    python3 p4_analise.py "$d" -o "$RAIZ/figuras/p4-decomp-$rep.png" \
+      --val "$RAIZ/figuras/p4-backoffs-$rep.png" --json "$d/analise.json" > /dev/null
+    python3 -c "import json,sys; r=json.load(open(sys.argv[1])); print(sys.argv[2], 'max|D-(U+I)|=%.1e' % r['max_erro_identidade'], 'reducoes', r['reducoes'], 'timeouts', r['timeouts'], 'soma antes da perda %.1f (c=%.1f)' % (r['soma_cwnd_antes_perda_media'], r['c']))" "$d/analise.json" "$rep"
+  done
+  cp "$RAIZ/figuras/p4-cwnd-rep1.png" "$RAIZ/figuras/p4-cwnd-reno-n2-B100.png"
+  cp "$RAIZ/figuras/p4-decomp-rep1.png" "$RAIZ/figuras/p4-decomp-reno-n2-B100.png"
+fi
