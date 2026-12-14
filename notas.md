@@ -51,3 +51,32 @@ com `netem`, e tem um limite grande para que o netem nunca descarte nada.
 `ig_starter/run_p2.sh` (rascunho): q = 20 e q = 100, 3 repetições cada, com saída
 em `dados/p2/q{20,100}/rep{1,2,3}` na raiz do repositório (pasta versionada).
 O script roda `check_run.py` depois de cada rodada.
+
+## 2026-12-13 — Parte 3 conferida com o `ig_metrics.py`
+
+```
+x* [5. 5.]
+(8, 2) rho=1.0000 U=0.4463 I=0.0000 D=0.4463 termos=[0.13   0.3163] U+I=0.4463
+(4, 1) rho=0.5000 U=0.4463 I=0.3863 D=0.8326 termos=[0.0231 0.8094] U+I=0.8326
+lambda 0.5 0.44628710262841964
+lambda 2 0.4462871026284203
+lambda 7.3 0.4462871026284203
+u=0.2 U=0.04082 u2=0.04000 u2+u4/2=0.040800 U/u2=1.0205
+u=0.1 U=0.01005 u2=0.01000 u2+u4/2=0.010050 U/u2=1.0050
+u=0.05 U=0.00250 u2=0.00250 u2+u4/2=0.002503 U/u2=1.0013
+```
+
+Bate com a tabela do plano e com o enunciado.
+
+## 2026-12-13 — reorganização da Parte 2
+
+* `run_p2.sh` foi para a **raiz** do repositório (o enunciado pede `sudo ./run_p2.sh`) e
+  grava em `dados/p2/` da raiz, não em `ig_starter/dados/`, que o `.gitignore` ignora.
+  Ele também liga `tcp_no_metrics_save`, roda o `check_run.py` em cada rodada e devolve
+  a posse dos arquivos ao usuário no fim.
+* `plot_all.sh` (nome pedido no enunciado) gera os 6 gráficos, os `rtt.txt` e o
+  `dados/p2/resumo.md`, que vem do `analise_p2.py`.
+* Na rodada de teste, o `analise_p2.py` confirma a relação RTT × fila:
+  20 + 76,6 × 7,51 ms = 595 ms previstos, contra 600,7 ms medidos.
+  Os 7,51 ms por pacote, e não 8,07 ms, vêm dos pacotes ICMP (98 B) misturados na fila.
+  Isso reforça a explicação do pico de 96.

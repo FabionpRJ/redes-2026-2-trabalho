@@ -37,7 +37,22 @@ O enunciado está em [`enunciado/`](enunciado/).
 
 ## Como reproduzir
 
-_A completar: um comando por gráfico._
+Um comando por parte (precisa de `sudo`, por causa do Mininet) e um para regenerar
+os gráficos a partir dos dados brutos (sem `sudo`, sem Mininet):
+
+```bash
+sudo ./run_p2.sh 2>&1 | tee run_p2.log   # Parte 2: q = 20 e 100, 3 repetições (~25 min)
+./plot_all.sh                             # gráficos e tabelas
+```
+
+| saída | gerada por | a partir de |
+|---|---|---|
+| `figuras/p2-q20.png`, `figuras/p2-q100.png` (rep1) e `figuras/p2-q{20,100}-rep{1,2,3}.png` | `plot_all.sh` → `ig_starter/plot_cwnd.py` | `dados/p2/q{20,100}/rep{1,2,3}/` |
+| `dados/p2/q*/rep*/rtt.txt` (RTT médio e desvio do ping) | `plot_all.sh` → `ig_starter/plot_cwnd.py` | idem |
+| `dados/p2/resumo.md` (RTT, fila, vazão, pico/vale, IC 95%) | `plot_all.sh` → `analise_p2.py` | idem |
+
+O `run_p2.sh` pula as rodadas que já têm `metadata.json`. Para refazer uma delas, apague a
+pasta e rode o script de novo.
 
 ## Licenças
 
