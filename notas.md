@@ -161,3 +161,28 @@ de cada rodada. Todas as rodadas passaram no `check_run.py`. Nenhuma foi descart
 * Para os slides de sexta ("o que ainda não deu certo"):
   - o gargalo entrega ~8,7 Mb/s em vez de 10 (VM);
   - a Σcwnd antes da perda é 127, contra c = 133.
+
+## 2026-12-13 (22h58–23h40) — Parte 5, 12 rodadas (reno, RTT 100 ms, C = 50 Mb/s, B = 2000)
+
+A perda fica na saída do switch: `netem loss X% limit 2000` em `s1-eth2`, abaixo do HTB.
+O emissor tem só o netem de atraso. Todas as rodadas passaram no `check_run.py --expect loss`.
+CPU ociosa média de 66–74%.
+
+Conferência rápida (t ≥ 20 s, como pede o enunciado):
+
+| p | w̄ (rep1 / rep2 / rep3) | Mathis 1,22/√p | descartes medidos vs p·pacotes | reduções por rep. | timeouts |
+|---|---|---|---|---|---|
+| 2e-4 | 96,8 / 81,6 / 82,7 | 86,3 | 30/34, 35/29, 37/29 | 31–35 | 0 |
+| 1e-3 | 38,1 / 39,1 / 40,9 | 38,6 | 76/68, 75/69, 72/73 | 67–71 | 0 |
+| 5e-3 | 17,4 / 19,4 / 18,7 | 17,3 | 153/153, 139/169, 141/164 | 122–134 | 0 |
+| 2e-2 | 8,5 / 8,4 / 8,0 | 8,6 | 278/288, 289/284, 287/272 | 219–228 | 12–24 |
+
+* **As perdas depois de 20 s são as aleatórias:** os descartes batem com p × pacotes
+  enviados, e a fila média é < 1 pacote. O log mostra ~2400 descartes com p = 2e-4
+  porque o slow start inicial levou a cwnd a ~4700 (BDP 413 + B 2000) e transbordou o
+  buffer. Isso fica todo nos primeiros 20 s, que o enunciado manda descartar.
+* w̄ fica a ±12% de Mathis em todos os pontos.
+* **p = 2e-4 tem só ~30 eventos de perda por rodada:** a rep1 dá 96,8, 12% acima de Mathis,
+  porque teve menos perdas por acaso. Esse é o exemplo para a 5.2 (duração × precisão).
+* **p = 2e-2:** de 12 a 24 timeouts por rodada (cwnd ~8, pouca chance de fast retransmit).
+  Discutir na 5.1: fica fora do regime de Mathis puro?
