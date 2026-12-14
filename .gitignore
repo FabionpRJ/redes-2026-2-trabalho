@@ -12,3 +12,6 @@ ig_starter/dados/
 *.out
 *.toc
 *.synctex.gz
+
+# figuras do trabalho são versionadas
+!figuras/*.png
