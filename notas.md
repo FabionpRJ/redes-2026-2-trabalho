@@ -204,3 +204,16 @@ Conferência rápida (t ≥ 20 s, como pede o enunciado):
 
 **Slides de sexta:** p5-scaling.png + α̂ [IC] é um slide só, se couber (a Parte 5 é
 opcional nos slides). Ainda não deu certo/pendente: C efetivo ~8,7 Mb/s na Parte 4 (VM).
+
+## 2026-12-15 — preparação dos slides (plano de quinta)
+
+* Clone novo + `./plot_all.sh`: tudo igual byte a byte, `git status` limpo no clone. Antes do
+  ajuste, `rtt.txt` e `analise.json` gravavam o caminho absoluto da pasta e sujavam o clone:
+  o `plot_all.sh` agora usa caminhos relativos.
+* Slides (12, privados no claude.ai): o slide 6 usa `p4-backoffs-rep1.png`, que marca as
+  reduções detectadas, em vez de `p4-cwnd-reno-n2-B100.png`. As respostas às perguntas
+  prováveis estão nas notas do orador do último slide.
+* Revisão "erros comuns": RTT de 69–214 ms com q = 20 (o 214 é isolado, na rep2, e está no
+  slide 11) e de 317–800 ms com q = 100; vazão ≤ C nas Partes 2 e 4; q = 20 é o buffer
+  pequeno, com máximo da fila = q; toda comparação traz IC entre repetições.
+* A pergunta "constante de Mathis ≠ 1,22?" saiu da lista: deu 1,24 ± 0,05.
