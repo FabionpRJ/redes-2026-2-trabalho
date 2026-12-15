@@ -186,3 +186,21 @@ Conferência rápida (t ≥ 20 s, como pede o enunciado):
   porque teve menos perdas por acaso. Esse é o exemplo para a 5.2 (duração × precisão).
 * **p = 2e-2:** de 12 a 24 timeouts por rodada (cwnd ~8, pouca chance de fast retransmit).
   Discutir na 5.1: fica fora do regime de Mathis puro?
+
+## 2026-12-15 — Parte 5, perguntas 5.1 e 5.2 (`p5_analise.py`, saída em `resultados_p5.txt`)
+
+* **inclinação −0,504 ± 0,025 (IC 95%, 12 rodadas como pontos, 10 g.l.), R² = 0,995 →
+  α̂ = 1,98 [1,89; 2,09].** Contém 2. Só com as 4 médias: [1,76; 2,27].
+* Constante: 1,24 ± 0,05 com inclinação fixa em −1/2, contra 1,22 de Mathis. Não saiu
+  diferente porque o Linux conta segmentos confirmados no aumento aditivo (ACK atrasado
+  não importa).
+* p = 2e-2: −3,6% de Mathis, ~19 timeouts por rodada. Sem esse ponto, α̂ = 2,08 [1,93; 2,26].
+  p = 2e-4: maior barra (±24%), só ~32 eventos de perda. Nenhuma rodada descartada.
+* 5.2: 2e5 RTTs ≈ 5,8 h por ponto, 115× as nossas rodadas. σ_rel ≈ 0,5/√N nos dados.
+* `plot_all.sh` agora cobre as Partes 2, 4 e 5 e roda em ~40 s. As figuras antigas saíram
+  idênticas byte a byte.
+* Duas "somas antes da perda" na Parte 4: 127,2 (`p4_ciclos.py`, a do relatório) e ~124,7
+  (`p4_analise.py`, por redução). São definições diferentes; deixar claro nos slides qual é qual.
+
+**Slides de sexta:** p5-scaling.png + α̂ [IC] é um slide só, se couber (a Parte 5 é
+opcional nos slides). Ainda não deu certo/pendente: C efetivo ~8,7 Mb/s na Parte 4 (VM).

@@ -3,13 +3,14 @@
 **Autor:** Fabio Patão
 **Código e dados:** <https://github.com/FabionpRJ/redes-2026-2-trabalho>
 
-> **Rascunho.** Partes 2, 3 e 4 completas. A Parte 5 ainda não foi feita.
+> **Rascunho.** Partes 2, 3, 4 e 5 completas.
 
 ## Como reproduzir
 
 ```bash
 sudo ./run_p2.sh 2>&1 | tee run_p2.log    # Parte 2: 6 rodadas, ~25 min
 sudo ./run_p4.sh 2>&1 | tee run_p4.log    # Parte 4: 5 rodadas, ~15 min
+sudo ./run_p5.sh 2>&1 | tee run_p5.log    # Parte 5: 12 rodadas, ~45 min
 ./plot_all.sh                              # gráficos e tabelas, sem Mininet
 ```
 
@@ -384,3 +385,96 @@ dela. O bônus de sincronização (Parte 6) é a continuação natural.
 ciclos = U₀ · Π rᵢ), então a média que preserva o produto é a geométrica. Ela é também a
 média aritmética de ln r, que é simétrica para fatores de subida e de descida. A média
 aritmética das razões sincronizadas seria puxada para cima por um ciclo isolado de 0,39.
+
+## Parte 5 — Leis de escala janela × perda
+
+Configuração: 1 fluxo Reno, RTT de propagação de 100 ms, C = 50 Mb/s, B = 2000 pacotes
+(pfifo), 200 s por rodada, perda aleatória `netem loss` **na saída do switch** (`s1-eth2`,
+abaixo do HTB; o emissor só tem o netem de atraso). Usamos p ∈ {2e-4, 1e-3, 5e-3, 2e-2},
+com 3 repetições cada (`run_p5.sh`). Todas as 12 rodadas passaram no
+`ci/check_run.py --expect loss`, e nenhuma foi descartada. BDP ≈ 413 pacotes, acima de
+todas as janelas medidas, então a capacidade não limita w. A fila média ficou abaixo de
+1 pacote. Depois de 20 s, os descartes batem com p × pacotes enviados, ou seja, são as
+perdas aleatórias. O transbordamento do slow start inicial (cwnd ≈ 4700 com p = 2e-4)
+cai todo nos 20 s descartados. Saída completa em `resultados_p5.txt`, com a tabela por
+rodada em `resultados_p5.csv`.
+
+![p5-scaling](../figuras/p5-scaling.png)
+
+| p | w̄ por repetição | w̄ (média ± IC 95%) | Mathis 1,22/√p | w̄ / Mathis | eventos de perda por rodada | timeouts por rodada |
+|---|---|---|---|---|---|---|
+| 2e-4 | 96,8 / 81,6 / 82,7 | 87,0 ± 21,2 | 86,3 | 1,01 | 30–34 (32) | 0 |
+| 1e-3 | 38,1 / 39,1 / 40,9 | 39,4 ± 3,5 | 38,6 | 1,02 | 66–70 (68) | 0 |
+| 5e-3 | 17,4 / 19,4 / 18,7 | 18,5 ± 2,6 | 17,3 | 1,07 | 121–133 (125) | 0 |
+| 2e-2 | 8,5 / 8,4 / 8,0 | 8,32 ± 0,61 | 8,63 | 0,96 | 218–228 (224) | 12–24 (19) |
+
+w̄ é a média de `cwnd_pkts` com t ≥ 20 s (amostras a cada 10 ms). A média ponderada pelo
+tempo dá o mesmo α̂ até a 3ª casa. Os eventos de perda são as reduções de janela do
+`detect_backoffs` (o mesmo da Parte 4), que junta numa só as perdas da mesma janela.
+
+### 5.1 Expoente α̂ e a lei de Mathis
+
+Ajuste de mínimos quadrados de log₁₀ w̄ contra log₁₀ p, com **as 12 rodadas como pontos**
+(10 graus de liberdade):
+
+* **inclinação = −0,504 ± 0,025** (IC 95%, t = 2,228), R² = 0,995;
+* **α̂ = −1/inclinação = 1,98, IC 95% [1,89; 2,09]**. **O IC contém α = 2**, o valor do Reno;
+* constante: 10^intercepto = 1,21 [1,03; 1,41]. Fixando a inclinação em −1/2, a média de
+  w̄√p dá **1,24 ± 0,05**. As duas contêm o 1,22 de Mathis.
+
+**Escolha do IC.** As 3 repetições de cada p são medições independentes, então cada uma
+entra como um ponto do ajuste. Isso usa toda a variação entre repetições para estimar o
+erro residual. O IC de α vem da imagem dos extremos do IC da inclinação por α = −1/a,
+uma função monótona porque o intervalo da inclinação é todo negativo. Por isso ele é
+ligeiramente assimétrico. Para conferir, o ajuste só com as 4 médias (2 g.l.) dá a mesma
+inclinação, −0,505. O IC fica mais largo, [1,76; 2,27], porque com 2 g.l. o t vale 4,30,
+mas também contém 2.
+
+**A constante.** A previsão era que ela poderia sair diferente de 1,22, porque o modelo
+de Mathis não tem ACKs atrasados nem SACK. Não saiu: os pontos ficam a −4% / +7% da
+curva. O Linux conta no aumento aditivo os segmentos confirmados, não os ACKs
+(`tcp_cong_avoid_ai` com `acked`), então o ACK atrasado não reduz o crescimento a ½
+pacote por RTT. O efeito de SACK/PRR, que recupera várias perdas numa janela com um só
+corte, também é pequeno aqui.
+
+**Pontos que fogem da reta.**
+* **p = 2e-2:** é o único ponto **abaixo** de Mathis (−3,6%). Com janela de ~8 pacotes,
+  muitas perdas não geram 3 ACKs duplicados, e há de 12 a 24 **timeouts** por rodada
+  (19 em média, ~9% dos eventos de perda). Cada timeout leva a cwnd a 1 e passa por slow
+  start, o que puxa w̄ para baixo. Fora desse ponto, a inclinação vai a −0,481 ± 0,038
+  (α̂ = 2,08 [1,93; 2,26]). Ou seja, o ponto de p alto deixa a reta mais íngreme. Em
+  p = 2e-2, o Reno começa a sair do regime de Mathis puro, mas o IC continua contendo 2.
+* **p = 2e-4:** tem só ~32 eventos de perda por rodada e a maior dispersão entre
+  repetições (desvio padrão de 9,8% da média, contra 3–6% nos outros pontos). A rep1
+  (96,8, +12% de Mathis) teve menos perdas por acaso (30). Não foi descartada. Sem esse
+  ponto, a inclinação vai a −0,518 ± 0,037 (α̂ = 1,93 [1,80; 2,08]).
+
+### 5.2 Duração × precisão
+
+**Eventos por ponto:** 32, 68, 125 e 224 eventos de perda por rodada (×3 repetições), de
+p = 2e-4 a p = 2e-2. O número de eventos por RTT é p·w̄ ≈ 1,22√p, então, com a mesma
+duração, o p mais baixo tem 7 vezes menos eventos que o mais alto.
+
+**Duração equivalente ao `simula_aimd.py`:** 2 × 10⁵ RTTs × 104 ms (srtt médio) ≈
+**20 800 s ≈ 5,8 h por ponto**, ou seja, ~17 h para os 4 pontos com 1 repetição e ~52 h
+com 3. Cada rodada nossa tem ~1 740 RTTs úteis (180 s), **115 vezes menos**. O simulador
+vê de ~3 500 (p = 2e-4) a ~33 000 (p = 2e-2) perdas por ponto.
+
+**O compromisso.** w̄ é uma média sobre ciclos de dente de serra quase independentes,
+então o erro relativo cai com ~1/√N, onde N é o número de eventos. Nos dados, o desvio
+padrão relativo entre repetições (9,8%, 3,5%, 5,6%, 3,0%) vezes √N dá 0,55, 0,29, 0,62
+e 0,44, ou seja, σ_rel ≈ 0,5/√N. Com 3 repetições, cada desvio padrão é incerto por um
+fator ~2, o que explica a variação desse produto. O ponto com menos eventos (p = 2e-4)
+tem, como esperado, a maior barra relativa (IC de ±24%, contra 7–14% nos outros).
+Consequências:
+* para reduzir à metade o IC da inclinação (hoje ±0,025, ±5% em α̂), é preciso 4 vezes
+  mais eventos, ou seja, 4 vezes mais tempo de máquina: de ~40 min para ~2,7 h;
+* **onde gastar o tempo:** os pontos extremos são os que mais pesam na inclinação, e o
+  p = 2e-4 é o que tem menos eventos por segundo. Rodar só o p = 2e-4 ~7 vezes mais
+  tempo (~21 min por rodada) iguala o N dele ao do p = 2e-2 e cortaria a maior fonte de
+  erro, por ~1 h extra. Repetir todos os pontos custa mais pelo mesmo ganho;
+* **o limite oposto é de viés, não de variância:** subir p dá mais eventos por segundo,
+  mas tira o Reno do regime de Mathis (timeouts em p = 2e-2). Descer p abaixo de ~1e-5
+  faria w̄ ≈ 1,22/√p passar do BDP (413), e a capacidade passaria a limitar a janela. A
+  faixa útil de p é, portanto, limitada nas duas pontas. Dentro dela, só o tempo melhora
+  a precisão.

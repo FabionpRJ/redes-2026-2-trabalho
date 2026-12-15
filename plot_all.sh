@@ -1,5 +1,5 @@
 #!/bin/bash
-# Regenera todos os graficos a partir dos dados brutos (sem Mininet, sem sudo). Por enquanto: Parte 2.
+# Regenera todos os graficos e tabelas a partir dos dados brutos (sem Mininet, sem sudo): Partes 2, 4 e 5.
 set -e
 RAIZ="$(cd "$(dirname "$0")" && pwd)"
 cd "$RAIZ/ig_starter"
@@ -36,4 +36,10 @@ if ls "$P4"/rep*/metadata.json > /dev/null 2>&1; then
     python3 p4_ciclos.py --curto --piso-fator 1 "$P4"/rep*
   } >> "$RAIZ/resultados_p4.txt"
   sed -i "s#\.\./dados#dados#g" "$RAIZ/resultados_p4.txt"
+fi
+
+# ---------------------------------------------------------------- Parte 5
+if ls "$RAIZ"/dados/p5/reno-p*/rep*/metadata.json > /dev/null 2>&1; then
+  python3 p5_analise.py "$RAIZ/dados/p5" --csv "$RAIZ/resultados_p5.csv" \
+    -o "$RAIZ/figuras/p5-scaling.png" > "$RAIZ/resultados_p5.txt"
 fi

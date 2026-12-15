@@ -54,6 +54,10 @@ sudo ./run_p5.sh 2>&1 | tee run_p5.log   # Parte 5: Reno, 4 valores de p, 3 repe
 | `dados/p2/resumo.md` (RTT, fila, vazão, pico/vale, IC 95%) | `plot_all.sh` → `analise_p2.py` | idem |
 | `figuras/p4-cwnd-reno-n2-B100.png` (rep1) e `figuras/p4-cwnd-rep{1..5}.png` | `plot_all.sh` → `ig_starter/plot_cwnd.py` | `dados/p4/reno-n2-B100/rep{1..5}/` |
 | `figuras/p4-decomp-reno-n2-B100.png` (rep1), `figuras/p4-decomp-rep*.png`, `figuras/p4-backoffs-rep*.png`, `dados/p4/reno-n2-B100/rep*/analise.json` | `plot_all.sh` → `ig_starter/p4_analise.py` | idem |
+| `resultados_p4.txt` (4.3 e 4.4, sensibilidade) e `figuras/p4-eventos-rep1.png` | `plot_all.sh` → `ig_starter/p4_ciclos.py` | `dados/p4/reno-n2-B100/rep{1..5}/` |
+| `figuras/p5-scaling.png`, `resultados_p5.txt` (ajuste, α̂ com IC 95%, 5.2) e `resultados_p5.csv` (por rodada) | `plot_all.sh` → `ig_starter/p5_analise.py` | `dados/p5/reno-p{2e-4,1e-3,5e-3,2e-2}/rep{1,2,3}/` |
+
+Só a Parte 5: `cd ig_starter && python3 p5_analise.py ../dados/p5 --csv ../resultados_p5.csv -o ../figuras/p5-scaling.png | tee ../resultados_p5.txt`.
 
 O `run_p2.sh` pula as rodadas que já têm `metadata.json`. Para refazer uma delas, apague a
 pasta e rode o script de novo.
