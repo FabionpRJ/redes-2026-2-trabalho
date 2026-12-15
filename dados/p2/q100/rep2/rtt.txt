@@ -1,2 +1,2 @@
 RTT do ping: media 578.8 ms, desvio 138.7 ms (1991 amostras)
-gravado /home/redes-2026/github/trabalho-redes-ig/figuras/p2-q100-rep2.png
+gravado ../figuras/p2-q100-rep2.png
